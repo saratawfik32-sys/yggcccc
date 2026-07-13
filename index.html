@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سيستم مطعم PINK & BLACK</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+*{font-family:'Cairo', sans-serif;box-sizing:border-box}
+body{background:#000;color:#fff;margin:0;padding:20px}
+.header{display:flex;justify-content:space-between;align-items:center;background:#1a1a1a;padding:15px 20px;border-radius:10px;border:2px solid #984b74;margin-bottom:20px}
+.container{display:flex;gap:20px;flex-wrap:wrap}
+.menu{flex:2;min-width:320px;background:#1a1a1a;padding:20px;border-radius:10px;border:2px solid #984b74}
+.bill{flex:1;min-width:300px;background:#1a1a1a;padding:20px;border-radius:10px;border:2px solid #984b74;position:sticky;top:20px;height:fit-content}
+h2{color:#984b74;border-bottom:2px solid #984b74;padding-bottom:10px;margin-top:0}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px}
+.item{background:#2a2a2a;padding:10px;border-radius:10px;text-align:center;border:1px solid #444;cursor:pointer;transition:0.3s}
+.item:hover{border-color:#984b74;transform:translateY(-3px);box-shadow:0 0 15px #984b74;}
+.item img{width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.item div{font-size:14px;margin:3px 0}
+.price{color:#984b74;font-weight:bold;font-size:16px}
+.item button{background:#984b74;color:#fff;border:none;padding:8px 10px;border-radius:5px;margin-top:5px;cursor:pointer;width:100%;font-weight:bold}
+.bill-item{display:flex;justify-content:space-between;font-size:14px;margin:8px 0;padding-bottom:5px;border-bottom:1px dashed #444}
+.btn{width:100%;padding:14px;background:#984b74;color:#fff;border:none;border-radius:8px;margin-top:10px;cursor:pointer;font-size:16px;font-weight:bold;transition:0.3s}
+.btn:hover{background:#984b74}
+.btn.gray{background:#555}
+.btn.gray:hover{background:#777}
+input{width:100%;padding:10px;background:#333;border:2px solid #555;color:#fff;border-radius:5px;margin:8px 0;font-size:15px}
+input:focus{border-color:#984b74;outline:none}
+.total-line{display:flex;justify-content:space-between;margin:8px 0}
+.total{color:#984b74;font-size:22px;font-weight:bold;border-top:2px solid #984b74;padding-top:10px;margin-top:10px}
+.history{max-height:200px;overflow-y:auto;margin-top:10px}
+.history-item{background:#2a2a2a;padding:10px;margin:5px 0;border-radius:5px;font-size:13px;border:1px solid#984b74}
+@media print {body{background:#fff;color:#000} .menu,.header,.btn{display:none} .bill{border:none;width:100%}}
+</style>
+</head>
+<body>
+
+<div class="header">
+<h2 style="margin:0;">🍔 مطعم وصايا WASAIA</h2>
+<div style="color:#984b74;font-weight:bold;">وضع الكاشير</div></div>
+
+<div class="container">
+<!-- قائمة الطعام -->
+<div class="menu">
+<h2>قائمة الطعام</h2>
+<div class="items" id="menu-list"></div>
+
+<h3 style="color:#984b74;margin-top:25px;">اخر 10 فواتير</h3>
+<div id="history" class="history"></div>
+</div>#984b74
+
+<!-- الفاتورة -->
+<div class="bill">
+<h2>الفاتورة الحالية</h2>
+<input type="text" id="customer" placeholder="اسم العميل">
+<div id="bill-list" style="min-height:100px;">لا يوجد أصناف</div>
+<div class="total-line"><span>الإجمالي:</span> <span id="subtotal">0.00</span> ج</div>
+<div class="total-line"><span>الضريبة 14%:</span> <span id="tax">0.00</span> ج</div>
+<div class="total-line"><span>الخصم:</span> <input type="number" id="discount" value="0" oninput="updateBill()" style="width:80px;"> ج</div>
+<div class="total"><span>الصافي:</span> <span id="total">0.00</span> ج</div>
+
+<button class="btn" onclick="saveBill()">💾 حفظ الفاتورة</button>
+<button class="btn" onclick="window.print()">🖨️ طباعة الفاتورة</button>
+<button class="btn gray" onclick="clearBill()">🗑️ فاتورة جديدة</button>
+</div></div>
+
+<script>
+// 20 صنف كاملين بالصور
+const menuItems = [
+{id:1,name:"برجر لحم دبل",price:120,image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400"},
+{id:2,name:"برجر فراخ كرسبي",price:95,image:"https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=400"},
+{id:3,name:"بيتزا مارجريتا",price:140,image:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400"},
+
+{id:5,name:"مكرونة بالبشاميل",price:85,image:"https://images.unsplash.com/photo-1612874742237-6526221588e3?w=400"},
+{id:6,name:"مكرونة نجرسكو",price:90,image:"https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=400"},
+
+
+{id:10,name:"وجبة استيك",price:180,image:"https://images.unsplash.com/photo-1544025162-d76694265947?w=400"},
+
+{id:13,name:"سلطة سيزر",price:60,image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400"},
+{id:14,name:"سلطة خضراء",price:45,image:"https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400"},
+{id:15,name:"كولا",price:20,image:"https://images.unsplash.com/photo-1553456558-aff63285bdd1?w=400"},
+{id:16,name:"عصير برتقال",price:30,image:"https://images.unsplash.com/photo-1623065422902-30a2d299bbe4?w=400"},
+{id:17,name:"ميلك شيك فراولة",price:50,image:"https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=400"},
+{id:18,name:"ايس كريم",price:45,image:"https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=400"},
+{id:19,name:"تشيز كيك",price:70,image:"https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400"},
+{id:20,name:"بسبوسة",price:40,image:"https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400"}
+];
+
+let bill = [];
+let billsHistory = JSON.parse(localStorage.getItem('bills')) || [];
+
+// عرض المنيو
+function displayMenu(){
+  const menuList = document.getElementById('menu-list');
+  menuList.innerHTML = '';
+  menuItems.forEach(item => {
+    menuList.innerHTML += `
+      <div class="item" onclick="addToBill(${item.id})">
+        <img src="${item.image}" alt="${item.name}">
+        <div>${item.name}</div>
+        <div class="price">${item.price} جنيه</div>
+        <button>+ إضافة للفاتورة</button>
+      </div>
+    `;
+  });
+}
+
+// اضافة للفاتورة
+function addToBill(id){
+  const item = menuItems.find(i => i.id === id);
+  const existing = bill.find(i => i.id === id);
+  if(existing){ existing.qty++; } else { bill.push({...item, qty: 1}); }
+  updateBill();
+}
+
+// تحديث الفاتورة
+function updateBill(){
+  let subtotal=0; let html='';
+  if(bill.length === 0){ html = "لا يوجد أصناف"; }
+  else {
+    bill.forEach((it, index)=>{
+      subtotal+=it.price*it.qty; 
+      html+=`<div class='bill-item'><span>${it.name} x${it.qty}</span><span>${(it.price*it.qty).toFixed(2)}ج</span></div>`
+    });
+  }
+  document.getElementById('bill-list').innerHTML = html;
+  let tax = subtotal*0.14; 
+  let disc = parseFloat(document.getElementById('discount').value)||0; 
+  let total = subtotal+tax-disc;
+  document.getElementById('subtotal').innerText=subtotal.toFixed(2);
+  document.getElementById('tax').innerText=tax.toFixed(2);
+  document.getElementById('total').innerText=total.toFixed(2);
+}
+
+// حفظ الفاتورة
+function saveBill(){
+  if(bill.length === 0) return alert("الفاتورة فاضية!");
+  const newBill = {
+    id: Date.now(),
+    customer: document.getElementById('customer').value || "عميل",
+    date: new Date().toLocaleString('ar-EG'),
+    subtotal: document.getElementById('subtotal').innerText,
+    tax: document.getElementById('tax').innerText,
+    discount: document.getElementById('discount').value,
+    total: document.getElementById('total').innerText,
+    items: bill
+  };
+  billsHistory.push(newBill);
+  localStorage.setItem('bills', JSON.stringify(billsHistory));
+  alert("تم حفظ الفاتورة رقم: " + newBill.id);
+  loadHistory();
+  clearBill();
+}
+
+// تحميل السجل
+function loadHistory(){
+  const historyDiv = document.getElementById('history');
+  historyDiv.innerHTML = '';
+  billsHistory.reverse().slice(0,10).forEach(b => {
+    historyDiv.innerHTML += `<div class="history-item"><b>#${b.id}</b><br>${b.customer} - ${b.total} ج<br><small>${b.date}</small></div>`;
+  });
+}
+
+function clearBill(){
+  bill=[];updateBill();
+  document.getElementById('customer').value='';
+  document.getElementById('discount').value=0;
+}
+
+// تشغيل اول ما الصفحة تفتح
+displayMenu();
+loadHistory();
+</script>
+<dl>
+    <div class="header">
+<h2 style="margin:0;">🍔 مطعم وصايا </h2>
+<a href="https://wa.me/201115318866" target="_blank" style="background:#640d44; color:#e4d6d6; padding:10px 15px; border-radius:8px; text-decoration:none; font-weight:bold;">
+  📱 01115318866
+</a></div>
+</dl>
+</body>
+</html>
